@@ -31,7 +31,38 @@ There's **no app target yet** — each package opens on its own:
 open Packages/CubeRender/Package.swift   # then use Xcode Previews on CubeView
 ```
 
-The fastest way to *see* it working is the suggested next step below.
+## Running in the iOS Simulator
+
+⚠️ **Important:** you **cannot run the app in a Simulator yet — there is no app
+target in the repo.** The packages ship with unit tests and Xcode Previews only.
+To get a runnable Simulator build you must first create an app target (this is
+[`next-steps.md`](next-steps.md) item #1). Concretely:
+
+1. **See the cube with zero setup (no app target):** open
+   `Packages/CubeRender/Package.swift` in Xcode, open `CubeView.swift`, and show
+   the **Canvas** (⌥⌘↩) — the `#Preview`s render the solved/scrambled cube. Good
+   for quick visual checks, but it's not the app.
+
+2. **Create the app target** to actually run in the Simulator:
+   1. Xcode → **File ▸ New ▸ Project… ▸ iOS ▸ App** (SwiftUI, Swift). Name it
+      e.g. `CubeCoach`. Save it inside the repo (e.g. `App/`).
+   2. Set **iOS Deployment Target = 17.0** (matches the packages).
+   3. **Signing:** Simulator builds don't need a paid account — leave
+      *Automatically manage signing* on; any/no team is fine. (A *physical
+      device* needs at least a free Apple ID.)
+   4. **Add the local packages:** *File ▸ Add Package Dependencies… ▸ Add Local…*
+      and add `Packages/CubeKit`, `Packages/CubeRender`, `Packages/SolverKit`.
+      Add each library product to the app target's *Frameworks, Libraries, and
+      Embedded Content*.
+   5. Put a `CubeView` + `CFOPSolver` + `MovePlayer` in `ContentView` (snippet in
+      [`next-steps.md`](next-steps.md) #1).
+   6. Pick an iOS Simulator (e.g. *iPhone 15*) and **⌘R**.
+
+3. **For camera scanning later (Phase 3):** the camera is **not available in the
+   Simulator** — test `ScanKit` on a real device, and add an
+   `NSCameraUsageDescription` string to the app's Info.plist first.
+
+The fastest way to *see* it working is the app-target step above (next-steps #1).
 
 ## Where to resume
 

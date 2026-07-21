@@ -14,6 +14,7 @@ got*. Start here, then follow the links.
 | [`vision.md`](vision.md) | The product idea, the F2L domain, and the emotional target |
 | [`architecture.md`](architecture.md) | Package layout, the dependency graph, and the load-bearing design decisions |
 | [`roadmap.md`](roadmap.md) | Phase-by-phase status and what's left |
+| [`next-steps.md`](next-steps.md) | **Actionable, prioritized suggestions to continue** (with checklists) |
 | [`decisions.md`](decisions.md) | Decision log — the choices made and the trade-offs behind them |
 | [`continue.md`](continue.md) | **How to pick this up on your own machine** (build, test, Xcode, where to resume) |
 | [`phases/phase-0-cubekit.md`](phases/phase-0-cubekit.md) | ✅ Cube model, moves, validation |

@@ -43,3 +43,5 @@ A small **SwiftUI app target** that composes CubeKit + CubeRender + SolverKit:
 scramble → watch the staged solution play in 3D. It's a satisfying way to see the
 whole stack working before adding scanning or the teaching layer, and it flushes
 out any integration gaps early.
+
+➡️ **Full actionable list with checklists:** [`next-steps.md`](next-steps.md).
