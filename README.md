@@ -4,9 +4,11 @@ An iOS app that **teaches the F2L method** of solving a Rubik's cube: 3D
 visualization, camera scanning of a real cube, and a human-readable CFOP solve
 built around learning F2L.
 
-- **Design / brainstorm:** [`DESIGN.md`](DESIGN.md) — vision, architecture,
-  screen flow, and the phased roadmap.
-- **Current status:** Phase 0 — foundations.
+- **Documentation:** [`docs/`](docs/README.md) — vision, architecture, decisions,
+  per-phase notes, and a "continue on your machine" guide.
+- **Design / brainstorm:** [`DESIGN.md`](DESIGN.md) — the original vision.
+- **For agents:** [`CLAUDE.md`](CLAUDE.md).
+- **Current status:** Phases 0–2 built and green in CI (model, 3D render, solver).
 
 ## Packages
 
