@@ -11,22 +11,27 @@ import AppKit
 public typealias PlatformColor = NSColor
 #endif
 
-// SCNVector3 components are CGFloat on macOS but Float on iOS/tvOS; this bridges
-// the two so geometry code can be written in plain Double.
+// SCNVector3 / matrix components are CGFloat on macOS but Float on iOS/tvOS;
+// this bridges the two so geometry code can be written in plain Double.
 #if os(macOS)
 typealias SCNFloat = CGFloat
 #else
 typealias SCNFloat = Float
 #endif
 
-/// Builds and drives the SceneKit scene: 26 fixed cubie nodes whose stickers are
-/// repainted from `CubeState.facelets`. Turns are animated cosmetically (rotate
-/// the layer, then snap back and repaint), so there is no transform drift and
-/// CubeKit remains the single source of truth. See the Phase 1 design notes.
+/// Builds and drives the SceneKit scene. All cubies live under a **container**
+/// node that carries the cube's current orientation, so:
+/// - a **face turn** spins the *body* layer under the container (repaint from
+///   `CubeState.facelets` afterward — fixed-slot, drift-free), and
+/// - a **rotation** spins the whole container, leaving the stickers untouched.
+///
+/// The camera and lights hang off the root (not the container), so the cube
+/// turns in front of a fixed camera.
 @MainActor
 public final class CubeSceneController: CubeAnimating {
 
     public let scene: SCNScene
+    private let cubeContainer = SCNNode()
     private let scheme: CubeColorScheme
     private var cubieNodes: [CubeGeometry.Slot: SCNNode] = [:]
     /// Facelet index → the specific material that paints it.
@@ -36,6 +41,7 @@ public final class CubeSceneController: CubeAnimating {
     public init(scheme: CubeColorScheme = .western) {
         self.scene = SCNScene()
         self.scheme = scheme
+        scene.rootNode.addChildNode(cubeContainer)
         buildCubies()
         buildEnvironment()
     }
@@ -55,10 +61,9 @@ public final class CubeSceneController: CubeAnimating {
             box.materials = (0..<6).map { _ in plasticMaterial() }
             let node = SCNNode(geometry: box)
             node.transform = homeTransform(slot)
-            scene.rootNode.addChildNode(node)
+            cubeContainer.addChildNode(node)
             cubieNodes[slot] = node
         }
-        // Bind each facelet to the exact material it colors.
         for i in 0..<54 {
             let slot = CubeGeometry.slot(forFacelet: i)
             let materialIndex = CubeGeometry.materialIndex(forNormal: CubeGeometry.normalFace(forFacelet: i))
@@ -103,45 +108,61 @@ public final class CubeSceneController: CubeAnimating {
         }
     }
 
-    public func animate(_ move: Move, resultingState: CubeState, duration: TimeInterval) async {
-        let layer = CubeGeometry.slots(in: move.face)
+    public func animate(_ turn: Turn, resultingState: CubeState, duration: TimeInterval) async {
+        switch turn {
+        case .face(let move):
+            // The logical face resolves (through the grip) to the body face
+            // whose layer physically moves.
+            let bodyFace = resultingState.orientation.bodyFace(forSpace: move.face)
+            await animateLayer(bodyFace: bodyFace, direction: move.direction, duration: duration)
+            repaint(from: resultingState)
+        case .rotation(let rotation):
+            await animateWholeCube(rotation, duration: duration)
+            repaint(from: resultingState)   // pieces unchanged; keeps state authoritative
+        }
+    }
 
-        // Reparent the layer under a pivot at the origin so a single rotation
-        // spins all nine cubies about the face axis.
+    private func animateLayer(bodyFace: Face, direction: Move.Direction, duration: TimeInterval) async {
+        let layer = CubeGeometry.slots(in: bodyFace)
         let pivot = SCNNode()
-        scene.rootNode.addChildNode(pivot)
+        cubeContainer.addChildNode(pivot)
         for slot in layer {
             if let node = cubieNodes[slot] {
                 node.removeFromParentNode()
                 pivot.addChildNode(node)
             }
         }
-
-        let quarter = Double.pi / 2
-        let angle: Double
-        switch move.direction {
-        case .clockwise: angle = -quarter          // CW seen from outside = −90° about +normal
-        case .counterClockwise: angle = quarter
-        case .double: angle = -2 * quarter
-        }
-
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            pivot.runAction(.rotate(by: CGFloat(angle), around: axisVector(for: move.face), duration: duration)) {
+            pivot.runAction(.rotate(by: CGFloat(signedAngle(direction)),
+                                    around: axisVector(for: bodyFace),
+                                    duration: duration)) {
                 continuation.resume()
             }
         }
-
-        // Snap the cubies back to their home slots and let the repaint reflect
-        // the move — visually seamless because colors now match the rotation.
         for slot in layer {
             if let node = cubieNodes[slot] {
                 node.removeFromParentNode()
                 node.transform = homeTransform(slot)
-                scene.rootNode.addChildNode(node)
+                cubeContainer.addChildNode(node)
             }
         }
         pivot.removeFromParentNode()
-        repaint(from: resultingState)
+    }
+
+    private func animateWholeCube(_ rotation: Rotation, duration: TimeInterval) async {
+        let axis = spaceAxis(for: rotation.axis)
+        let angle = signedAngle(rotation.direction)
+        // Compose the rotation in world space onto the container's current grip.
+        let delta = SCNMatrix4MakeRotation(SCNFloat(angle), axis.x, axis.y, axis.z)
+        let target = SCNMatrix4Mult(delta, cubeContainer.transform)
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            SCNTransaction.begin()
+            SCNTransaction.animationDuration = duration
+            SCNTransaction.completionBlock = { continuation.resume() }
+            cubeContainer.transform = target
+            SCNTransaction.commit()
+        }
+        cubeContainer.transform = target   // pin exactly to avoid drift
     }
 
     public func setHighlight(slots: Set<CubeGeometry.Slot>, dimOthers: Bool) {
@@ -150,7 +171,18 @@ public final class CubeSceneController: CubeAnimating {
         }
     }
 
-    // MARK: - Vector helpers
+    // MARK: - Vector / angle helpers
+
+    /// Clockwise-from-outside is −90° about the outward normal (matching
+    /// CubeKit's turn directions).
+    private func signedAngle(_ direction: Move.Direction) -> Double {
+        let quarter = Double.pi / 2
+        switch direction {
+        case .clockwise: return -quarter
+        case .counterClockwise: return quarter
+        case .double: return -2 * quarter
+        }
+    }
 
     private func axisVector(for face: Face) -> SCNVector3 {
         switch face {
@@ -160,6 +192,15 @@ public final class CubeSceneController: CubeAnimating {
         case .L: return vector(-1, 0, 0)
         case .F: return vector(0, 0, 1)
         case .B: return vector(0, 0, -1)
+        }
+    }
+
+    /// The world axis a whole-cube rotation spins about (x↔R, y↔U, z↔F).
+    private func spaceAxis(for axis: Rotation.Axis) -> (x: SCNFloat, y: SCNFloat, z: SCNFloat) {
+        switch axis {
+        case .x: return (1, 0, 0)
+        case .y: return (0, 1, 0)
+        case .z: return (0, 0, 1)
         }
     }
 

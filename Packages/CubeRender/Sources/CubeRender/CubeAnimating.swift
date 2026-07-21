@@ -10,8 +10,9 @@ public protocol CubeAnimating: AnyObject {
     /// primitive — idempotent, and the truth after any animation.
     func repaint(from state: CubeState)
 
-    /// Animate a single face turn, then settle on `resultingState`.
-    func animate(_ move: Move, resultingState: CubeState, duration: TimeInterval) async
+    /// Animate a single turn (face move or whole-cube rotation), then settle on
+    /// `resultingState`.
+    func animate(_ turn: Turn, resultingState: CubeState, duration: TimeInterval) async
 
     /// Emphasize `slots` (and optionally fade the rest) for teaching. A no-op
     /// visual hook used from Phase 4 onward.
