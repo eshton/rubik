@@ -113,12 +113,12 @@ public extension CubeState {
         [1, 46],   // UB: U2 B2
         [32, 16],  // DR: D6 R8
         [28, 25],  // DF: D2 F8
-        [31, 43],  // DL: D4 L8
+        [30, 43],  // DL: D4 L8
         [34, 52],  // DB: D8 B8
         [23, 12],  // FR: F6 R4
         [21, 41],  // FL: F4 L6
         [50, 39],  // BL: B6 L4
-        [48, 13],  // BR: B4 R6
+        [48, 14],  // BR: B4 R6
     ]
 
     /// Face (color) identity of each corner cubie's three stickers, U/D sticker
