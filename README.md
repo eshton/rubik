@@ -13,8 +13,8 @@ built around learning F2L.
 | Package | Status | Purpose |
 |---|---|---|
 | [`Packages/CubeKit`](Packages/CubeKit) | ✅ Phase 0 | Cube state model, move engine, facelet converters, validation |
-| [`Packages/CubeRender`](Packages/CubeRender) | ✅ Phase 1 | SceneKit 3D cube, animated moves, SwiftUI `CubeView` |
-| `SolverKit` | ⬜ planned | Human CFOP solver → staged, annotated moves |
+| [`Packages/CubeRender`](Packages/CubeRender) | ✅ Phase 1 | SceneKit 3D cube, animated moves + rotations, SwiftUI `CubeView` |
+| [`Packages/SolverKit`](Packages/SolverKit) | ✅ Phase 2 | Human CFOP solver → staged, annotated moves |
 | `ScanKit` | ⬜ planned | Camera capture, sticker detection, color classification |
 | `TutorKit` | ⬜ planned | F2L case DB, lessons, practice/drills, progress |
 
