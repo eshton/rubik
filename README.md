@@ -1,1 +1,33 @@
-# rubik
+# rubik — CubeCoach
+
+An iOS app that **teaches the F2L method** of solving a Rubik's cube: 3D
+visualization, camera scanning of a real cube, and a human-readable CFOP solve
+built around learning F2L.
+
+- **Design / brainstorm:** [`DESIGN.md`](DESIGN.md) — vision, architecture,
+  screen flow, and the phased roadmap.
+- **Current status:** Phase 0 — foundations.
+
+## Packages
+
+| Package | Status | Purpose |
+|---|---|---|
+| [`Packages/CubeKit`](Packages/CubeKit) | ✅ Phase 0 | Cube state model, move engine, facelet converters, validation |
+| `SolverKit` | ⬜ planned | Human CFOP solver → staged, annotated moves |
+| `ScanKit` | ⬜ planned | Camera capture, sticker detection, color classification |
+| `TutorKit` | ⬜ planned | F2L case DB, lessons, practice/drills, progress |
+| `CubeRender` | ⬜ planned | SceneKit 3D cube + animated moves |
+
+Each package is a standalone SwiftPM module so the engine is testable without
+the UI or camera, and an Xcode app target/workspace can compose them later.
+
+## Building & testing CubeKit
+
+```sh
+cd Packages/CubeKit
+swift test
+```
+
+Requires a Swift 5.9+ toolchain (Xcode 15+ on macOS, or the Swift toolchain on
+Linux). See [`Packages/CubeKit/README.md`](Packages/CubeKit/README.md) for the
+model design and the external-truth invariants the tests are anchored to.
