@@ -13,10 +13,10 @@ built around learning F2L.
 | Package | Status | Purpose |
 |---|---|---|
 | [`Packages/CubeKit`](Packages/CubeKit) | ✅ Phase 0 | Cube state model, move engine, facelet converters, validation |
+| [`Packages/CubeRender`](Packages/CubeRender) | ✅ Phase 1 | SceneKit 3D cube, animated moves, SwiftUI `CubeView` |
 | `SolverKit` | ⬜ planned | Human CFOP solver → staged, annotated moves |
 | `ScanKit` | ⬜ planned | Camera capture, sticker detection, color classification |
 | `TutorKit` | ⬜ planned | F2L case DB, lessons, practice/drills, progress |
-| `CubeRender` | ⬜ planned | SceneKit 3D cube + animated moves |
 
 Each package is a standalone SwiftPM module so the engine is testable without
 the UI or camera, and an Xcode app target/workspace can compose them later.
