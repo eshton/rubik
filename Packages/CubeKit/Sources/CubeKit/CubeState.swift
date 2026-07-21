@@ -16,11 +16,17 @@ public struct CubeState: Equatable, Sendable, Hashable {
     public var ep: [Int]   // edge permutation,   length 12
     public var eo: [Int]   // edge orientation,   length 12, each 0…1
 
-    public init(cp: [Int], co: [Int], ep: [Int], eo: [Int]) {
+    /// How the cube is currently held (see `Orientation`). Pieces are stored in
+    /// the body frame; face turns are interpreted through this, and whole-cube
+    /// rotations change only this. Defaults to the home grip.
+    public var orientation: Orientation
+
+    public init(cp: [Int], co: [Int], ep: [Int], eo: [Int], orientation: Orientation = .identity) {
         self.cp = cp
         self.co = co
         self.ep = ep
         self.eo = eo
+        self.orientation = orientation
     }
 
     /// The solved cube.
@@ -31,7 +37,15 @@ public struct CubeState: Equatable, Sendable, Hashable {
         eo: Array(repeating: 0, count: 12)
     )
 
-    public var isSolved: Bool { self == .solved }
+    /// Whether the pieces are home — a solved cube is solved no matter how it's
+    /// held, so this deliberately ignores `orientation`.
+    public var isSolved: Bool {
+        cp == CubeState.solved.cp && co == CubeState.solved.co
+            && ep == CubeState.solved.ep && eo == CubeState.solved.eo
+    }
+
+    /// Whether the cube is both solved and back in the home grip.
+    public var isHomeOriented: Bool { orientation == .identity }
 
     // MARK: - Applying moves
 
@@ -41,7 +55,7 @@ public struct CubeState: Equatable, Sendable, Hashable {
     /// in slot `i` is whatever `s` had in slot `m.cp[i]`, and orientations add
     /// modulo 3 (corners) / 2 (edges). Repeating this is how `'` and `2` work.
     func applyingBasic(_ m: BasicMove) -> CubeState {
-        var n = CubeState(cp: cp, co: co, ep: ep, eo: eo)
+        var n = self   // preserves orientation
         for i in 0..<8 {
             let src = m.cp[i]
             n.cp[i] = cp[src]
@@ -55,9 +69,13 @@ public struct CubeState: Equatable, Sendable, Hashable {
         return n
     }
 
-    /// Apply a single `Move` (handles `'` and `2` by repeating quarter turns).
+    /// Apply a single face `Move` (handles `'` and `2` by repeating quarter
+    /// turns). The logical face is resolved through the current `orientation` to
+    /// the body face actually in that space position — at the home grip this is
+    /// the identity, so behavior matches a cube with no orientation tracking.
     public func applying(_ move: Move) -> CubeState {
-        let table = BasicMove.table(for: move.face)
+        let bodyFace = orientation.bodyFace(forSpace: move.face)
+        let table = BasicMove.table(for: bodyFace)
         var state = self
         for _ in 0..<move.quarterTurns {
             state = state.applyingBasic(table)
@@ -65,9 +83,29 @@ public struct CubeState: Equatable, Sendable, Hashable {
         return state
     }
 
+    /// Apply a whole-cube rotation — changes only the orientation.
+    public func applying(_ rotation: Rotation) -> CubeState {
+        var state = self
+        state.orientation = orientation.applying(rotation)
+        return state
+    }
+
+    /// Apply a single `Turn` (face move or rotation).
+    public func applying(_ turn: Turn) -> CubeState {
+        switch turn {
+        case .face(let move): return applying(move)
+        case .rotation(let rotation): return applying(rotation)
+        }
+    }
+
     /// Apply a sequence of moves in order.
     public func applying(_ moves: [Move]) -> CubeState {
         moves.reduce(self) { $0.applying($1) }
+    }
+
+    /// Apply a sequence of turns in order.
+    public func applying(_ turns: [Turn]) -> CubeState {
+        turns.reduce(self) { $0.applying($1) }
     }
 
     /// Apply a move sequence written in Singmaster notation, e.g. `"R U R' U'"`.
@@ -77,6 +115,15 @@ public struct CubeState: Equatable, Sendable, Hashable {
             preconditionFailure("Invalid move sequence: \(sequence)")
         }
         return applying(moves)
+    }
+
+    /// Apply a turn sequence that may include rotations, e.g. `"y R U R' y'"`.
+    /// Traps on malformed input; use `[Turn](turnSequence:)` to validate first.
+    public func applying(turnSequence: String) -> CubeState {
+        guard let turns = [Turn](turnSequence: turnSequence) else {
+            preconditionFailure("Invalid turn sequence: \(turnSequence)")
+        }
+        return applying(turns)
     }
 
     // MARK: - Scrambling
